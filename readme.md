@@ -42,7 +42,7 @@ Run the AI model, structured-output, migration, and fallback checks with `node -
 
 The Rust server stores questions in `data/quiz_data.redb`. On its first start, it imports an existing `data/quiz_data.db` in one transaction and leaves the SQLite file untouched. Stop the old server before migrating production data. Later starts use redb and do not import SQLite again, including after cleanup.
 
-`DATA_DIR` sets the data directory and `PORT` sets the listening port. Logs go to stdout; `RUST_LOG` sets the log filter. Reads use concurrent redb transactions. Answer submissions preserve the first stored answer, and each write commits its record, indexes, and counts together.
+`DATA_DIR` sets the data directory and `PORT` sets the listening port. Logs go to stdout; `RUST_LOG` sets the log filter. Reads use concurrent redb transactions. Answer submissions preserve the first stored answer. Queued writes share a durable transaction that updates their records, indexes, and counts together. The server acknowledges each write after that transaction commits.
 
 Run the migration and concurrent-write checks with `cargo test --locked`. The viewer and `/int/*` routes are for a trusted network; expose only `/api/*` through a public proxy.
 

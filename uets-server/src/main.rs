@@ -186,12 +186,15 @@ struct Page {
 async fn questions(
     State(state): State<AppState>,
     Query(page): Query<Page>,
-) -> Result<Json<Vec<Value>>, ApiError> {
-    Ok(Json(
-        state
-            .database(move |db| db.questions(page.offset, page.limit.map(|limit| limit.min(1000))))
-            .await?,
-    ))
+) -> Result<Response, ApiError> {
+    state
+        .database(move |db| {
+            Ok(
+                Json(db.questions(page.offset, page.limit.map(|limit| limit.min(1000)))?)
+                    .into_response(),
+            )
+        })
+        .await
 }
 
 async fn cleanup(State(state): State<AppState>) -> Result<Json<Value>, ApiError> {
