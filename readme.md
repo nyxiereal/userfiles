@@ -36,10 +36,15 @@ Run the AI model, structured-output, migration, and fallback checks with `node -
 
 ### UETS Server setup
 
-1. Install Go
-2. Install the dependencies with `go mod download`
-3. Run the server with `go run .`
-4. The server will be running at `http://localhost:5000`, all answers will be stored in `data/quiz_data.db`. Logs will be stored in `uets-server.log`.
+1. Install Rust 1.94 or newer.
+2. Run `cargo run --locked --release` in `uets-server`.
+3. Open `http://localhost:5000`. Set the same URL in the userscript settings.
+
+The Rust server stores questions in `data/quiz_data.redb`. On its first start, it imports an existing `data/quiz_data.db` in one transaction and leaves the SQLite file untouched. Stop the old server before migrating production data. Later starts use redb and do not import SQLite again, including after cleanup.
+
+`DATA_DIR` sets the data directory and `PORT` sets the listening port. Logs go to stdout; `RUST_LOG` sets the log filter. Reads use concurrent redb transactions. Answer submissions preserve the first stored answer, and each write commits its record, indexes, and counts together.
+
+Run the migration and concurrent-write checks with `cargo test --locked`. The viewer and `/int/*` routes are for a trusted network; expose only `/api/*` through a public proxy.
 
 OR
 
@@ -58,7 +63,7 @@ OR
     ```
 
 3. Run `docker compose up -d`
-4. The server will be running at `http://localhost:5000`, all answers will be stored in `data/quiz_data.db`. Logs will be stored in `uets-server.log`. Websocket commections are handled filelessly.
+4. The server will be running at `http://localhost:5000`. Mount the existing data directory to import SQLite automatically. Use `docker compose logs` to read the server logs. Socket.IO supports WebSocket and polling at `/api/socket.io`.
 5. Now you can open the web interface at `http://localhost:5000`. Set the same URL in the userscript settings.
 
 ## Roperunner

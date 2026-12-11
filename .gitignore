@@ -10,3 +10,5 @@ uets-server/main
 .cortexkit
 *.har
 *.log
+uets-server/target/
+*.redb

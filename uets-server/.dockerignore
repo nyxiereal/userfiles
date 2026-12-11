@@ -17,8 +17,7 @@ uets-server
 *.a
 *.so
 
-# Dependency management
-vendor/
+target/
 
 # Docker
 Dockerfile
@@ -27,6 +26,9 @@ docker-compose.yml
 
 # Data (don't include local test data)
 data/
+*.db
+*.db-*
+*.redb
 
 # Documentation
 *.md

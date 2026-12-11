@@ -1,29 +1,32 @@
 # syntax=docker/dockerfile:1
 
-FROM golang:1.26-alpine AS builder
+FROM rust:1.100-alpine AS builder
 
 WORKDIR /build
 
-# Cache dependency downloads separately from source changes
-COPY go.mod go.sum ./
-RUN go mod download
+RUN apk add --no-cache musl-dev
 
-COPY . .
+COPY Cargo.toml Cargo.lock ./
+COPY src ./src
+COPY templates ./templates
 
-# CGO_ENABLED=0 → pure-Go build (no system libs needed in final image)
-RUN CGO_ENABLED=0 go build -ldflags="-s -w" -o uets-server .
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/build/target \
+    cargo build --locked --release && cp target/release/uets-server /build/uets-server
 
-FROM alpine:latest
+FROM alpine:3.24
 
-RUN apk add --no-cache ca-certificates tzdata
+RUN apk add --no-cache ca-certificates libgcc
 
 WORKDIR /app
 COPY --from=builder /build/uets-server ./uets-server
 
-# viewer.html is embedded in the binary; no extra COPY needed.
-# /app/data is the persistent SQLite volume.
 VOLUME /app/data
 
 EXPOSE 5000
+
+ENV DATA_DIR=/app/data
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s \
+    CMD wget -q -O /dev/null http://127.0.0.1:5000/health || exit 1
 
 CMD ["./uets-server"]

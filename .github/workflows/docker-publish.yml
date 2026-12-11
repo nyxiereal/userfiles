@@ -5,10 +5,12 @@ on:
     branches: [ master ]
     paths:
       - 'uets-server/**'
+      - '.github/workflows/docker-publish.yml'
   pull_request:
     branches: [ master ]
     paths:
       - 'uets-server/**'
+      - '.github/workflows/docker-publish.yml'
   workflow_dispatch:
 
 env:
@@ -25,6 +27,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+
+      - name: Check Rust server
+        working-directory: uets-server
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal --component rustfmt --component clippy
+          cargo +1.100.0 fmt --check
+          cargo +1.100.0 clippy --locked --all-targets -- -D warnings
+          cargo +1.100.0 test --locked
 
       - name: Log in to GitHub Container Registry
         if: github.event_name != 'pull_request'
